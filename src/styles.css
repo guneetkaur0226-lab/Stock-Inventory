@@ -327,3 +327,6 @@ code { background: color-mix(in srgb, var(--ink) 10%, transparent); padding: 1px
 .move-main .si-last { padding-right: 10px; margin: 4px 0; }
 
 .dialog p { white-space: pre-line; }
+
+/* pop-ups with several cards (Delete history, backup): let the body scroll instead of squeezing the cards */
+.sheet-body > * { flex-shrink: 0; }

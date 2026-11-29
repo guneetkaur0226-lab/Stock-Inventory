@@ -1,3 +1,11 @@
+# Changes: 15-day backup, Delete history scrolling, delete a date
+
+**Publish the updated `firestore.rules`** (copies now stay 15 days before they may be removed).
+
+* **Automatic backup is now 15 days** (was 10): History → "Last 15 days backup". Same rules as before: owner only, no edit or delete, independent of the normal History.
+* **Delete history on mobile**: the pop-up cards were being squeezed instead of scrolling, so the Delete button was cut off. The pop-up now scrolls.
+* **Delete a whole date**: owner-only trash icon on each date card in the History tab. It asks twice and then deletes every entry of that date (also entries not loaded on screen). Stock, items and suppliers are untouched, and the 15-day backup keeps its own copy.
+
 # Changes: remove-item guard, one rename entry, date cards, 10-day backup
 
 **Publish the updated `firestore.rules` FIRST** (new RENAME history type and the new `historyBackup` collection).

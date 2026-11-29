@@ -72,7 +72,7 @@ const mvBase = (user, item, type, qty, stockAfter, note, supplier) => ({
 });
 
 /**
- * Saves a history entry AND its automatic copy in the rolling 10-day backup (owner-only collection),
+ * Saves a history entry AND its automatic copy in the rolling 15-day backup (owner-only collection),
  * in the same batch. The copy has the same id and content; nothing in the app can edit or delete it.
  */
 const putMove = (batch, ref, data) => {
@@ -661,8 +661,8 @@ export async function purgeHistory({ from = null, to = null, keepIds = new Set()
 }
 
 
-// ------------------------------------------------------ rolling 10-day history backup
-export const BACKUP_DAYS = 10;
+// ------------------------------------------------------ rolling 15-day history backup
+export const BACKUP_DAYS = 15;
 
 /** First moment of the oldest day shown in the backup (today + the 9 days before). */
 export function backupFrom() {
@@ -674,7 +674,7 @@ export function backupFrom() {
 
 /**
  * Owner only, runs by itself when the owner opens the app. (1) Removes backup copies older than
- * 10 days (the rules do not allow removing anything newer). (2) Copies recent history entries that
+ * 15 days (the rules do not allow removing anything newer). (2) Copies recent history entries that
  * were made before the backup existed. There is no manual delete anywhere.
  */
 export async function syncHistoryBackup() {

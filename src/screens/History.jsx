@@ -2,14 +2,14 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Timestamp, collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
-import { useToast, Icon, Empty, Spinner, Sheet } from '../components/ui.jsx';
+import { useToast, useConfirm, Icon, Empty, Spinner, Sheet } from '../components/ui.jsx';
 import PurgeHistory from './PurgeHistory.jsx';
 import DayCards from '../components/DayCards.jsx';
 import HistoryBackup from './HistoryBackup.jsx';
 import { applyHistoryFilters, resolveDateRange } from '../lib/historyFilter.js';
 import { useData } from '../store.jsx';
 import LocationSelect from '../components/LocationSelect.jsx';
-import { fetchAllMovements } from '../db.js';
+import { countHistory, fetchAllMovements, purgeHistory } from '../db.js';
 import { downloadCsv } from '../lib/csv.js';
 import { historyRows } from '../lib/exporter.js';
 
@@ -18,12 +18,13 @@ const TYPES = ['ALL', 'IN', 'OUT', 'MOVE', 'NEW', 'EDIT', 'DELETE'];
 export default function History() {
   const { isOwner } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const [count, setCount] = useState(300);
   const [moves, setMoves] = useState(null);
   const [q, setQ] = useState('');
   const [type, setType] = useState('ALL');
   const [busy, setBusy] = useState(false);
-  const { items, suppliers } = useData();
+  const { items, suppliers, online } = useData();
   const [showFilters, setShowFilters] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -96,6 +97,43 @@ export default function History() {
     setType('ALL');
     setQ('');
   };
+
+  // Owner: delete ONE date's history card with all its entries (asks twice). The 15-day backup is not touched.
+  async function deleteDay(day) {
+    if (!online) return toast('You are offline. Connect to the internet to delete history.', 'err');
+    const start = new Date(day.date);
+    start.setHours(0, 0, 0, 0);
+    const next = new Date(start);
+    next.setDate(next.getDate() + 1);
+    const to = new Date(Math.min(next.getTime(), Date.now() + 30000));
+    let n = day.items.length;
+    try {
+      n = await countHistory({ from: start, to });
+    } catch {
+      /* use the number on the card */
+    }
+    if (!n) return toast('There is no history on this date.');
+    const first = await confirm({
+      title: `Delete history of ${day.label}?`,
+      message: `All ${n} ${n === 1 ? 'entry' : 'entries'} of ${day.label} will be deleted from the History tab. Your current stock, items and suppliers are not touched. The 15-day backup keeps its own copy. Tip: save a backup first (More → Backup).`,
+      okText: 'Continue',
+      danger: true,
+    });
+    if (!first) return;
+    const second = await confirm({
+      title: 'Are you absolutely sure?',
+      message: `${n} ${n === 1 ? 'entry' : 'entries'} of ${day.label} will be deleted permanently from the History tab. This is your last chance to cancel.`,
+      okText: 'Yes, delete',
+      danger: true,
+    });
+    if (!second) return;
+    try {
+      const r = await purgeHistory({ from: start, to, keepIds: new Set() });
+      toast(`Deleted ${r.deleted} ${r.deleted === 1 ? 'entry' : 'entries'} of ${day.label}${r.more ? '. More remain: delete this date again.' : ''}`);
+    } catch (e) {
+      toast(`Not deleted: ${e.message}`, 'err');
+    }
+  }
 
   async function exportCsv() {
     setBusy(true);
@@ -205,11 +243,11 @@ export default function History() {
       )}
       {isOwner && (
         <button className="btn" onClick={() => setBackupOpen(true)}>
-          <Icon name="clock" size={18} /> Last 10 days backup
+          <Icon name="clock" size={18} /> Last 15 days backup
         </button>
       )}
       {backupOpen && (
-        <Sheet title="Last 10 days backup" onClose={() => setBackupOpen(false)} tall>
+        <Sheet title="Last 15 days backup" onClose={() => setBackupOpen(false)} tall>
           <HistoryBackup />
         </Sheet>
       )}
@@ -224,7 +262,7 @@ export default function History() {
         <Empty icon="clock" title="No history found">History entries appear here after stock is added, taken out or edited.</Empty>
       ) : (
         <div className="moves">
-          <DayCards moves={list} openByDefault={filtersActive} />
+          <DayCards moves={list} openByDefault={filtersActive} onDeleteDay={isOwner ? deleteDay : undefined} />
           {moves.length >= count && (
             <button className="btn" onClick={() => setCount((c) => c + 300)}>
               Load older entries

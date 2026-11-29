@@ -94,7 +94,7 @@ function SyncPill() {
 
 function Shell() {
   const { isOwner } = useAuth();
-  // the owner's app keeps the rolling 10-day history backup tidy and complete by itself
+  // the owner's app keeps the rolling 15-day history backup tidy and complete by itself
   useEffect(() => {
     if (isOwner) syncHistoryBackup().catch(() => {});
   }, [isOwner]);

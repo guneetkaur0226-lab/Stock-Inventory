@@ -7,7 +7,7 @@ import { Empty, Spinner } from '../components/ui.jsx';
 import DayCards from '../components/DayCards.jsx';
 
 /**
- * Owner only. The last 10 days of history, kept automatically as a separate copy.
+ * Owner only. The last 15 days of history, kept automatically as a separate copy.
  * There is intentionally no delete or edit anywhere here, and deleting from the normal History does not change it.
  */
 export default function HistoryBackup() {
@@ -32,7 +32,7 @@ export default function HistoryBackup() {
   return (
     <>
       <p className="muted tiny">
-        An automatic copy of the last 10 days of history. It updates by itself, older days drop off by themselves, and it cannot be edited or deleted. Deleting from the normal History does not change it.
+        An automatic copy of the last 15 days of history. It updates by itself, older days drop off by themselves, and it cannot be edited or deleted. Deleting from the normal History does not change it.
       </p>
       {error && <div className="notice err">Could not load the backup: {error}</div>}
       {moves === null ? (
