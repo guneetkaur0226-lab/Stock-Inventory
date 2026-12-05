@@ -1,3 +1,11 @@
+# Changes: pair unit, new locations, renamed location
+
+**Publish the updated `firestore.rules`.**
+
+* **Unit "pair"** added to the unit drop-down (whole numbers only, like pcs / set / box).
+* **3 new locations**: Mayapuri Shop → W-82/2 → In Small Almirah, On Small Almirah, On Big Almirah.
+* **Renamed**: Mayapuri Shop → W-82/3 → Upper Ground is now **Mayapuri Shop → W-82/3 → First Floor**. Existing stock rows and old history entries still hold the old text in the database, but the app shows (and filters, backs up and restores) them under the new name, and the rules treat both names as the same place. Nothing needs migrating and no quantity changes.
+
 # Changes: 15-day backup, Delete history scrolling, delete a date
 
 **Publish the updated `firestore.rules`** (copies now stay 15 days before they may be removed).

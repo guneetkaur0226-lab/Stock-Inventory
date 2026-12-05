@@ -1,5 +1,5 @@
 // Reading the parts of a backup file that are not plain stock rows (suppliers and locations).
-import { LOCATION_VALUES, locationText } from './locations.js';
+import { LEGACY_LOCATIONS, LOCATION_VALUES, locationText } from './locations.js';
 import { clean, parseNumber, round3 } from './text.js';
 
 export const MAX_LOCATION_ROWS = 3000;
@@ -49,6 +49,11 @@ const locationByText = new Map();
 for (const v of LOCATION_VALUES) {
   locationByText.set(norm(v), v);
   locationByText.set(norm(locationText(v)), v);
+}
+// backups made before a location was renamed still use its old name
+for (const [oldValue, newValue] of Object.entries(LEGACY_LOCATIONS)) {
+  locationByText.set(norm(oldValue), newValue);
+  locationByText.set(norm(oldValue.split(' > ').join(' → ')), newValue);
 }
 
 /** Locations sheet: Supplier, Item, Part No, Location, Quantity -> { rows, invalid } */

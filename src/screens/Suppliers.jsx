@@ -3,7 +3,7 @@ import { useAuth } from '../auth.jsx';
 import { useData } from '../store.jsx';
 import { moveStock, recordStock, renameSupplier, saveSupplier, validateMove } from '../db.js';
 import { fmtNum } from '../lib/format.js';
-import { clean, parseNumber, slug } from '../lib/text.js';
+import { INTEGER_UNITS, clean, parseNumber, slug } from '../lib/text.js';
 import { makeHaystack, matchesQuery, searchItems } from '../lib/search.js';
 import { locationText } from '../lib/locations.js';
 import { groupByItem, placeText, rowsForSupplier, supplierItemView, supplierKey } from '../lib/stockLoc.js';
@@ -214,7 +214,7 @@ function LocationLine({ item, line, supplier, itemRows, supplierStock, supplierI
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState(false);
   const busyTimer = useRef(null);
-  const decimal = !['pcs', 'set', 'box'].includes(item.unit);
+  const decimal = !INTEGER_UNITS.includes(item.unit);
   const hasLoc = !!line.location;
 
   const qty = parseNumber(qtyText);

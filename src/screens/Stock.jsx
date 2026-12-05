@@ -5,7 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { useData } from '../store.jsx';
 import { searchItems } from '../lib/search.js';
 import { fmtNum } from '../lib/format.js';
-import { parseNumber } from '../lib/text.js';
+import { INTEGER_UNITS, parseNumber } from '../lib/text.js';
 import { locationText } from '../lib/locations.js';
 import { rowsForSupplier, unlocated } from '../lib/stockLoc.js';
 import LocationSelect from '../components/LocationSelect.jsx';
@@ -175,7 +175,7 @@ function ItemSheet({ item, onClose }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [moves, setMoves] = useState(null);
-  const decimal = !['pcs', 'set', 'box'].includes(item.unit);
+  const decimal = !INTEGER_UNITS.includes(item.unit);
   const { by, unassigned } = buckets(item);
 
   useEffect(() => {

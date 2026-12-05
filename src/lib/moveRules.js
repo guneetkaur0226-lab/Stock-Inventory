@@ -1,5 +1,5 @@
 // Checks and planning for stock IN / OUT / MOVE that involve locations (pure functions, no Firebase).
-import { LOCATION_VALUES, locationText } from './locations.js';
+import { LOCATION_VALUES, canonLocation, locationText } from './locations.js';
 import { INTEGER_UNITS, round3, slug } from './text.js';
 import { rowsForSupplier, sumQty, supplierKey, unlocated } from './stockLoc.js';
 
@@ -40,7 +40,7 @@ export function planOutAny(item, itemRows, qty) {
 export function validateLocMove(item, itemRows, { type, qty, supplier = '', location = '', toLocation = '' }) {
   const basic = qtyError(item, qty);
   if (basic) return basic;
-  if (location && !LOCATION_VALUES.includes(location)) return 'Please choose a location from the list.';
+  if (location && !LOCATION_VALUES.includes(canonLocation(location))) return 'Please choose a location from the list.';
   if (location && !supplier) return 'Choose a supplier to record a location.';
 
   if (type === 'IN') return '';
@@ -65,7 +65,7 @@ export function validateLocMove(item, itemRows, { type, qty, supplier = '', loca
 
   if (type === 'MOVE') {
     if (!supplier) return 'Choose a supplier.';
-    if (!LOCATION_VALUES.includes(toLocation)) return 'Choose the location to move to.';
+    if (!LOCATION_VALUES.includes(canonLocation(toLocation))) return 'Choose the location to move to.';
     if (toLocation === location) return 'Choose a different location to move to.';
     const have = location ? rowAt(itemRows, supplier, location)?.qty || 0 : unlocated(item, itemRows, supplier);
     if (qty > have) return `Only ${have} ${item.unit} available${location ? ` at ${locationText(location)}` : ' without a location'}.`;

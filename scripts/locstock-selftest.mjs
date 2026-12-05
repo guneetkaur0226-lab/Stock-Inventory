@@ -1,7 +1,8 @@
 // Run: node scripts/locstock-selftest.mjs   (no packages needed)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { LOCATION_VALUES } from '../src/lib/locations.js';
+import { LOCATION_VALUES, canonLocation, locationText } from '../src/lib/locations.js';
+import { normalizeUnit } from '../src/lib/text.js';
 import { locDocId, supplierItemView, unlocated, isAssociated, groupByItem } from '../src/lib/stockLoc.js';
 import { validateLocMove, planOutAny } from '../src/lib/moveRules.js';
 import { applyHistoryFilters, resolveDateRange } from '../src/lib/historyFilter.js';
@@ -10,11 +11,12 @@ import { findItem, parseLocationsSheet, parseSuppliersSheet, planRelinks } from 
 // 1) the location list in the app and in firestore.rules must be identical
 const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 for (const v of LOCATION_VALUES) assert.ok(rules.includes(`'${v}'`), `firestore.rules is missing location: ${v}`);
-assert.equal(LOCATION_VALUES.length, 8);
+assert.equal(LOCATION_VALUES.length, 11);
+assert.ok(!LOCATION_VALUES.includes('Mayapuri Shop > W-82/3 Upper Ground'));
 
 // 2) ids are unique per supplier + item + location
 const ids = new Set(LOCATION_VALUES.map((l) => locDocId('Arjun', 'i1', l)));
-assert.equal(ids.size, 8);
+assert.equal(ids.size, 11);
 assert.notEqual(locDocId('Arjun', 'i1', 'Mayapuri Shop > W-82/3'), locDocId('Arjun', 'i1', 'Mayapuri Shop > W-82/3 Upper Ground'));
 assert.notEqual(locDocId('Arjun', 'i1', LOCATION_VALUES[0]), locDocId('Arjun', 'i2', LOCATION_VALUES[0]));
 
@@ -104,4 +106,17 @@ const an = { cols: { name: 0 }, supplierCols: [{ idx: 1, name: 'Adil', enabled: 
 assert.deepEqual(planRelinks(an, [1], [{ id: 'c', name: 'Coupling', partNo: '', qty: 10, bySupplier: {} }])[0].add, { Adil: 8 });
 assert.deepEqual(planRelinks(an, [1], [{ id: 'c', name: 'Coupling', partNo: '', qty: 10, bySupplier: { Bob: 7 } }])[0].add, { Adil: 3 });
 assert.equal(planRelinks(an, [1], [{ id: 'c', name: 'Coupling', partNo: '', qty: 10, bySupplier: { adil: 8 } }]).length, 0);
+
+// 10) renamed location + new unit
+assert.equal(canonLocation('Mayapuri Shop > W-82/3 Upper Ground'), 'Mayapuri Shop > W-82/3 First Floor');
+assert.equal(locationText('Mayapuri Shop > W-82/3 Upper Ground'), 'Mayapuri Shop → W-82/3 First Floor');
+assert.equal(locationText('Mayapuri Shop > W-82/2 > On Big Almirah'), 'Mayapuri Shop → W-82/2 → On Big Almirah');
+const old = parseLocationsSheet([['Supplier', 'Item', 'Part No', 'Location', 'Quantity'], ['Arjun', 'Silencer', '', 'Mayapuri Shop → W-82/3 Upper Ground', 4]]);
+assert.equal(old.rows[0].location, 'Mayapuri Shop > W-82/3 First Floor');
+assert.ok(hids({ location: 'Mayapuri Shop > W-82/3 First Floor' }) !== undefined);
+const legacyHist = [{ id: 9, type: 'IN', by: 'u', supplier: 'A', itemId: 'i', itemName: 'X', location: 'Mayapuri Shop > W-82/3 Upper Ground' }];
+assert.equal(applyHistoryFilters(legacyHist, { location: 'Mayapuri Shop > W-82/3 First Floor' }).length, 1);
+assert.equal(validateLocMove({ unit: 'pair', qty: 5, bySupplier: { A: 5 } }, [], { type: 'IN', qty: 1, supplier: 'A', location: 'Mayapuri Shop > W-82/3 Upper Ground' }), '');
+assert.ok(validateLocMove({ unit: 'pair', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 1.5, supplier: '' }));
+assert.equal(normalizeUnit('Pairs'), 'pair');
 console.log('LOCATION SELF-TESTS PASSED');

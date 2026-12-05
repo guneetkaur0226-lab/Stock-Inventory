@@ -108,3 +108,8 @@ Use the owner's phone (A) and a staff phone (B). Tick each line.
 - [ ] Owner: History → Last 15 days backup shows date cards for the last 15 days, no delete buttons. Members do not see the button.
 - [ ] Do an IN, then delete that entry with Delete history: it disappears from History but is still in the 15-day backup.
 - [ ] Rules playground: owner delete of a /historyBackup doc from today → Denied; update → Denied; member read → Denied.
+
+## Pair unit, new locations, rename
+- [ ] Add/Edit item: unit list has "pair"; decimals are refused for pair.
+- [ ] Location list shows the 3 new W-82/2 locations and "W-82/3 First Floor" (no "Upper Ground").
+- [ ] Stock that was at "Upper Ground" now shows at "First Floor"; IN / OUT / Move on it works; old History entries show the new name.

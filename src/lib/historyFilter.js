@@ -1,6 +1,6 @@
 // Pure helpers for the History screen filters (kept separate so they can be tested).
 import { makeHaystack, matchesQuery } from './search.js';
-import { locationText } from './locations.js';
+import { canonLocation, locationText } from './locations.js';
 
 const DAY = 86400000;
 
@@ -39,7 +39,7 @@ export function applyHistoryFilters(moves, { type = 'ALL', q = '', staff = '', s
     if (staff && m.by !== staff) return false;
     if (item && m.itemId !== item) return false;
     if (supplier && String(m.supplier || '').toLowerCase() !== supplier.toLowerCase()) return false;
-    if (location && m.location !== location && m.toLocation !== location) return false;
+    if (location && canonLocation(m.location) !== location && canonLocation(m.toLocation) !== location) return false;
     if (!q.trim()) return true;
     return matchesQuery(makeHaystack(m.itemName, m.partNo, m.note, m.byName, m.supplier, m.type, locationText(m.location), locationText(m.toLocation)), q);
   });

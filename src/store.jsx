@@ -1,3 +1,4 @@
+import { canonLocation } from './lib/locations.js';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query } from 'firebase/firestore';
 import { db } from './firebase.js';
@@ -53,7 +54,13 @@ export function DataProvider({ children }) {
     const u4 = onSnapshot(
       query(collection(db, 'locStock')),
       { includeMetadataChanges: true },
-      (snap) => setLocStock(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))),
+      (snap) =>
+        setLocStock(
+          snap.docs.map((d) => {
+            const r = { id: d.id, ...d.data({ serverTimestamps: 'estimate' }) };
+            return { ...r, location: canonLocation(r.location) }; // a renamed location always shows its new name
+          })
+        ),
       onErr
     );
     let u3 = () => {};

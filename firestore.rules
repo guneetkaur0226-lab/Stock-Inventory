@@ -45,7 +45,7 @@ service cloud.firestore {
 
     function isStr(v, max) { return v is string && v.size() <= max; }
     function isNum(v) { return v is number; }
-    function validUnit(u) { return u in ['pcs', 'set', 'kg', 'm', 'box']; }
+    function validUnit(u) { return u in ['pcs', 'set', 'pair', 'kg', 'm', 'box']; }
 
     // Same list as src/lib/locations.js (scripts/locstock-selftest.mjs checks both match).
     function validLocation(v) {
@@ -55,10 +55,20 @@ service cloud.firestore {
         'Godown > First Floor > Lobby',
         'Godown > Back Gali Shop',
         'Mayapuri Shop > W-82/2',
+        'Mayapuri Shop > W-82/2 > In Small Almirah',
+        'Mayapuri Shop > W-82/2 > On Small Almirah',
+        'Mayapuri Shop > W-82/2 > On Big Almirah',
         'Mayapuri Shop > W-82/3',
-        'Mayapuri Shop > W-82/3 Upper Ground',
-        'Mayapuri Shop > W-82/4'
+        'Mayapuri Shop > W-82/3 First Floor',
+        'Mayapuri Shop > W-82/4',
+        // renamed to 'Mayapuri Shop > W-82/3 First Floor'; older stock rows and history entries still hold this text
+        'Mayapuri Shop > W-82/3 Upper Ground'
       ];
+    }
+
+    // A renamed location counts as the same place under both names.
+    function canonLoc(v) {
+      return v == 'Mayapuri Shop > W-82/3 Upper Ground' ? 'Mayapuri Shop > W-82/3 First Floor' : v;
     }
 
     // ------------------------------------------------------------- users
@@ -251,7 +261,7 @@ service cloud.firestore {
         && (d.type != 'MOVE'
             || ('location' in d && 'toLocation' in d
                 && d.supplier.size() > 0
-                && d.toLocation != d.location))
+                && canonLoc(d.toLocation) != canonLoc(d.location)))
         // a supplier rename is one entry for all its items (no quantity of its own)
         && (d.type != 'RENAME' || (d.supplier.size() > 0 && d.qty == 0));
     }
@@ -349,11 +359,11 @@ service cloud.firestore {
       let m = getAfter(movePathFor(d.lastMoveId)).data;
       return m.itemId == d.itemId && m.supplier == d.supplier && m.by == request.auth.uid
         && (
-          (m.type in ['IN', 'NEW'] && m.location == d.location && math.abs(d.qty - (oldQty + m.qty)) < 0.0005)
-          || (m.type == 'OUT' && m.location == d.location && math.abs(d.qty - (oldQty - m.qty)) < 0.0005)
+          (m.type in ['IN', 'NEW'] && canonLoc(m.location) == canonLoc(d.location) && math.abs(d.qty - (oldQty + m.qty)) < 0.0005)
+          || (m.type == 'OUT' && canonLoc(m.location) == canonLoc(d.location) && math.abs(d.qty - (oldQty - m.qty)) < 0.0005)
           || (m.type == 'MOVE' && (
-                (m.location == d.location && math.abs(d.qty - (oldQty - m.qty)) < 0.0005)
-                || (m.toLocation == d.location && math.abs(d.qty - (oldQty + m.qty)) < 0.0005)
+                (canonLoc(m.location) == canonLoc(d.location) && math.abs(d.qty - (oldQty - m.qty)) < 0.0005)
+                || (canonLoc(m.toLocation) == canonLoc(d.location) && math.abs(d.qty - (oldQty + m.qty)) < 0.0005)
              ))
         );
     }
