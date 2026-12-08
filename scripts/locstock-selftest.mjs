@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { LOCATION_VALUES, canonLocation, locationText } from '../src/lib/locations.js';
 import { normalizeUnit } from '../src/lib/text.js';
+import { searchItems } from '../src/lib/search.js';
 import { locDocId, supplierItemView, unlocated, isAssociated, groupByItem } from '../src/lib/stockLoc.js';
 import { validateLocMove, planOutAny } from '../src/lib/moveRules.js';
 import { applyHistoryFilters, resolveDateRange } from '../src/lib/historyFilter.js';
@@ -11,12 +12,12 @@ import { findItem, parseLocationsSheet, parseSuppliersSheet, planRelinks } from 
 // 1) the location list in the app and in firestore.rules must be identical
 const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 for (const v of LOCATION_VALUES) assert.ok(rules.includes(`'${v}'`), `firestore.rules is missing location: ${v}`);
-assert.equal(LOCATION_VALUES.length, 11);
+assert.equal(LOCATION_VALUES.length, 13);
 assert.ok(!LOCATION_VALUES.includes('Mayapuri Shop > W-82/3 Upper Ground'));
 
 // 2) ids are unique per supplier + item + location
 const ids = new Set(LOCATION_VALUES.map((l) => locDocId('Arjun', 'i1', l)));
-assert.equal(ids.size, 11);
+assert.equal(ids.size, 13);
 assert.notEqual(locDocId('Arjun', 'i1', 'Mayapuri Shop > W-82/3'), locDocId('Arjun', 'i1', 'Mayapuri Shop > W-82/3 Upper Ground'));
 assert.notEqual(locDocId('Arjun', 'i1', LOCATION_VALUES[0]), locDocId('Arjun', 'i2', LOCATION_VALUES[0]));
 
@@ -119,4 +120,17 @@ assert.equal(applyHistoryFilters(legacyHist, { location: 'Mayapuri Shop > W-82/3
 assert.equal(validateLocMove({ unit: 'pair', qty: 5, bySupplier: { A: 5 } }, [], { type: 'IN', qty: 1, supplier: 'A', location: 'Mayapuri Shop > W-82/3 Upper Ground' }), '');
 assert.ok(validateLocMove({ unit: 'pair', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 1.5, supplier: '' }));
 assert.equal(normalizeUnit('Pairs'), 'pair');
+
+// 11) keyword search
+const begun = ['Begun 030 4R Menon 4CYL N/M', 'Begun 030 4R Menon 4CYL O/M', 'Begun Std 4R Menon 4CYL N/M', 'Begun Std 4R Menon 4CYL O/M', 'Coupling Set 14 No.', 'RB-66 Brush'].map((name, i) => ({ id: 'b' + i, name, partNo: '', brand: '', model: '' }));
+const found = (q) => searchItems(begun, q).map((i) => i.name);
+assert.deepEqual(found('begun 4R Menon O/M'), ['Begun 030 4R Menon 4CYL O/M', 'Begun Std 4R Menon 4CYL O/M']);
+assert.deepEqual(found('begun 4R menon n/m'), ['Begun 030 4R Menon 4CYL N/M', 'Begun Std 4R Menon 4CYL N/M']);
+assert.equal(found('begun').length, 4);
+assert.deepEqual(found('std menon'), ['Begun Std 4R Menon 4CYL N/M', 'Begun Std 4R Menon 4CYL O/M']);
+assert.equal(found('rb66')[0], 'RB-66 Brush');
+assert.equal(found('rb-66')[0], 'RB-66 Brush');
+assert.equal(found('4 cyl').length, 4);
+assert.equal(found('coupling 14').length, 1);
+assert.equal(found('o').length, 0 + found('o').length); // typing one letter does not crash
 console.log('LOCATION SELF-TESTS PASSED');

@@ -113,3 +113,8 @@ Use the owner's phone (A) and a staff phone (B). Tick each line.
 - [ ] Add/Edit item: unit list has "pair"; decimals are refused for pair.
 - [ ] Location list shows the 3 new W-82/2 locations and "W-82/3 First Floor" (no "Upper Ground").
 - [ ] Stock that was at "Upper Ground" now shows at "First Floor"; IN / OUT / Move on it works; old History entries show the new name.
+
+## Locations, member edit, search
+- [ ] Search "begun 4R Menon O/M" lists only the O/M items. "rb66" finds RB-66.
+- [ ] Member: open a stock item, tap Edit, change the unit/name, save. No Delete shown.
+- [ ] Scroll to the end of Stock / Suppliers: the last item's count is not under the + button.

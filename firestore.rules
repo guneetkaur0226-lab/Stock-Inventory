@@ -58,6 +58,8 @@ service cloud.firestore {
         'Mayapuri Shop > W-82/2 > In Small Almirah',
         'Mayapuri Shop > W-82/2 > On Small Almirah',
         'Mayapuri Shop > W-82/2 > On Big Almirah',
+        'Mayapuri Shop > W-82/2 > Small Counter – Bottom Shelf',
+        'Mayapuri Shop > W-82/2 > Front Computer Counter – Bottom Shelf',
         'Mayapuri Shop > W-82/3',
         'Mayapuri Shop > W-82/3 First Floor',
         'Mayapuri Shop > W-82/4',
@@ -173,11 +175,18 @@ service cloud.firestore {
           // per-supplier breakdown may gain or lose supplier tags here
           // (restore / rename / delete a supplier) but no tag's quantity changes.
           || (
-            isOwner()
-            && m.type == 'EDIT'
-            && changed.hasOnly(['name', 'partNo', 'brand', 'model', 'unit', 'minQty', 'bySupplier', 'lastMoveId', 'updatedAt', 'updatedBy'])
+            m.type == 'EDIT'
             && n.qty == o.qty
-            && supplierTagsNoValueChange(n, o, changed)
+            && (
+              // item details (owner or member): name, part no., brand, model, unit, alert level
+              changed.hasOnly(['name', 'partNo', 'brand', 'model', 'unit', 'minQty', 'lastMoveId', 'updatedAt', 'updatedBy'])
+              // supplier tags (owner only)
+              || (
+                isOwner()
+                && changed.hasOnly(['bySupplier', 'lastMoveId', 'updatedAt', 'updatedBy'])
+                && supplierTagsNoValueChange(n, o, changed)
+              )
+            )
           )
           // moving stock between locations (staff or owner): the item's total
           // does not change, only the history link does
@@ -275,7 +284,6 @@ service cloud.firestore {
       return d.type != 'DELETE'
         && getAfter(itemPath).data.lastMoveId == moveId
         && (d.type != 'NEW' || !exists(itemPath))
-        && (d.type != 'EDIT' || isOwner())
         // staff cannot sign history entries with someone else's name
         && (isOwner()
             || d.byName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name);

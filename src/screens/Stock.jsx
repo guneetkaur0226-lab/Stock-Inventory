@@ -266,13 +266,9 @@ function ItemSheet({ item, onClose }) {
       onClose={onClose}
       tall
       actions={
-        auth.isOwner && (
-          <>
-            <button className="icon-btn" onClick={() => setView('edit')} aria-label="Edit details">
-              <Icon name="edit" size={20} />
-            </button>
-          </>
-        )
+        <button className="icon-btn" onClick={() => setView('edit')} aria-label="Edit details">
+          <Icon name="edit" size={20} />
+        </button>
       }
     >
       <div className="item-head">

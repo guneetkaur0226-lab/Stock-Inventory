@@ -1,3 +1,13 @@
+# Changes: locations, members can edit items, smarter search
+
+**Publish the updated `firestore.rules`.**
+
+* **2 new locations** under W-82/2: Small Counter – Bottom Shelf, Front Computer Counter – Bottom Shelf.
+* **+ button** no longer hides the last items: the list now scrolls far enough to clear it.
+* **Members can edit stock items** (name, part no., brand, model, unit, alert level). Quantities still change only with IN / OUT; changing supplier links and deleting items stay owner-only.
+* **Unit** now sits directly under Item name in the item form.
+* **Search (Stock, Suppliers, History)**: a word like "O/M" must match as "O/M" (it no longer finds "N/M"); very short words ("4", "4r") match only at the start of a word; part numbers still match without dashes ("rb66" finds "RB-66"); closest names are listed first.
+
 # Changes: pair unit, new locations, renamed location
 
 **Publish the updated `firestore.rules`.**

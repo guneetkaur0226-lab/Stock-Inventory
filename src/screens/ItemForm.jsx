@@ -71,17 +71,6 @@ export default function ItemForm({ mode, item, items, supplierNames, onSubmit, b
         <input id="f-name" value={f.name} onChange={set('name')} maxLength={140} placeholder="e.g. Carbon brush set" autoFocus={!editing} />
       </Field>
       <div className="grid2">
-        <Field label="Part no." error={errs.partNo} htmlFor="f-part">
-          <input id="f-part" value={f.partNo} onChange={set('partNo')} maxLength={80} />
-        </Field>
-        <Field label="Brand" error={errs.brand} htmlFor="f-brand">
-          <SuggestInput id="f-brand" value={f.brand} onChange={set('brand')} options={brands} maxLength={80} />
-        </Field>
-      </div>
-      <Field label="Fits generator / motor model" error={errs.model} htmlFor="f-model">
-        <SuggestInput id="f-model" value={f.model} onChange={set('model')} options={models} maxLength={140} placeholder="e.g. Kirloskar 5 kVA" />
-      </Field>
-      <div className="grid2">
         <Field label="Unit" htmlFor="f-unit">
           <select id="f-unit" value={f.unit} onChange={set('unit')}>
             {UNITS.map((u) => (
@@ -93,6 +82,17 @@ export default function ItemForm({ mode, item, items, supplierNames, onSubmit, b
           <input id="f-min" inputMode="decimal" value={f.minQty} onChange={set('minQty')} placeholder="0 = no alert" />
         </Field>
       </div>
+      <div className="grid2">
+        <Field label="Part no." error={errs.partNo} htmlFor="f-part">
+          <input id="f-part" value={f.partNo} onChange={set('partNo')} maxLength={80} />
+        </Field>
+        <Field label="Brand" error={errs.brand} htmlFor="f-brand">
+          <SuggestInput id="f-brand" value={f.brand} onChange={set('brand')} options={brands} maxLength={80} />
+        </Field>
+      </div>
+      <Field label="Fits generator / motor model" error={errs.model} htmlFor="f-model">
+        <SuggestInput id="f-model" value={f.model} onChange={set('model')} options={models} maxLength={140} placeholder="e.g. Kirloskar 5 kVA" />
+      </Field>
       {!editing && (
         <>
           <div className="grid2">
