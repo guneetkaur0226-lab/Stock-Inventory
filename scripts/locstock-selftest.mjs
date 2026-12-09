@@ -120,6 +120,10 @@ assert.equal(applyHistoryFilters(legacyHist, { location: 'Mayapuri Shop > W-82/3
 assert.equal(validateLocMove({ unit: 'pair', qty: 5, bySupplier: { A: 5 } }, [], { type: 'IN', qty: 1, supplier: 'A', location: 'Mayapuri Shop > W-82/3 Upper Ground' }), '');
 assert.ok(validateLocMove({ unit: 'pair', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 1.5, supplier: '' }));
 assert.equal(normalizeUnit('Pairs'), 'pair');
+assert.equal(normalizeUnit('Packets'), 'pkt');
+assert.equal(normalizeUnit('Rolls'), 'roll');
+assert.ok(validateLocMove({ unit: 'roll', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 0.5, supplier: '' }));
+assert.equal(validateLocMove({ unit: 'pkt', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 2, supplier: '' }), '');
 
 // 11) keyword search
 const begun = ['Begun 030 4R Menon 4CYL N/M', 'Begun 030 4R Menon 4CYL O/M', 'Begun Std 4R Menon 4CYL N/M', 'Begun Std 4R Menon 4CYL O/M', 'Coupling Set 14 No.', 'RB-66 Brush'].map((name, i) => ({ id: 'b' + i, name, partNo: '', brand: '', model: '' }));

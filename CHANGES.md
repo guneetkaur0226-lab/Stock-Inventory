@@ -1,3 +1,7 @@
+# Changes: units pkt and roll
+
+**Publish the updated `firestore.rules`.** New units **pkt** and **roll** in the unit drop-down (whole numbers only). Import also understands packet(s)/pack(s) and rolls.
+
 # Changes: locations, members can edit items, smarter search
 
 **Publish the updated `firestore.rules`.**

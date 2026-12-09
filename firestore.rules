@@ -45,7 +45,7 @@ service cloud.firestore {
 
     function isStr(v, max) { return v is string && v.size() <= max; }
     function isNum(v) { return v is number; }
-    function validUnit(u) { return u in ['pcs', 'set', 'pair', 'kg', 'm', 'box']; }
+    function validUnit(u) { return u in ['pcs', 'set', 'pair', 'pkt', 'roll', 'kg', 'm', 'box']; }
 
     // Same list as src/lib/locations.js (scripts/locstock-selftest.mjs checks both match).
     function validLocation(v) {

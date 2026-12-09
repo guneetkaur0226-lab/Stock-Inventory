@@ -1,10 +1,12 @@
-export const UNITS = ['pcs', 'set', 'pair', 'kg', 'm', 'box'];
-export const INTEGER_UNITS = ['pcs', 'set', 'pair', 'box'];
+export const UNITS = ['pcs', 'set', 'pair', 'pkt', 'roll', 'kg', 'm', 'box'];
+export const INTEGER_UNITS = ['pcs', 'set', 'pair', 'pkt', 'roll', 'box'];
 
 const UNIT_SYNONYMS = {
   pcs: ['pcs', 'pc', 'piece', 'pieces', 'nos', 'no', 'number', 'numbers', 'unit', 'units', 'each', 'ea'],
   set: ['set', 'sets'],
   pair: ['pair', 'pairs', 'pr', 'prs'],
+  pkt: ['pkt', 'pkts', 'packet', 'packets', 'pack', 'packs'],
+  roll: ['roll', 'rolls'],
   kg: ['kg', 'kgs', 'kilo', 'kilos', 'kilogram', 'kilograms'],
   m: ['m', 'mtr', 'mtrs', 'meter', 'meters', 'metre', 'metres'],
   box: ['box', 'boxes', 'carton', 'cartons'],
