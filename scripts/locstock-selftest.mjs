@@ -122,6 +122,8 @@ assert.ok(validateLocMove({ unit: 'pair', qty: 5, bySupplier: {} }, [], { type: 
 assert.equal(normalizeUnit('Pairs'), 'pair');
 assert.equal(normalizeUnit('Packets'), 'pkt');
 assert.equal(normalizeUnit('Rolls'), 'roll');
+assert.equal(normalizeUnit('Kits'), 'kit');
+assert.ok(validateLocMove({ unit: 'kit', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 0.5, supplier: '' }));
 assert.ok(validateLocMove({ unit: 'roll', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 0.5, supplier: '' }));
 assert.equal(validateLocMove({ unit: 'pkt', qty: 5, bySupplier: {} }, [], { type: 'IN', qty: 2, supplier: '' }), '');
 

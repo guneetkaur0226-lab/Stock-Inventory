@@ -1,3 +1,7 @@
+# Changes: unit kit
+
+**Publish the updated `firestore.rules`.** New unit **kit** (whole numbers only; import understands kits).
+
 # Changes: units pkt and roll
 
 **Publish the updated `firestore.rules`.** New units **pkt** and **roll** in the unit drop-down (whole numbers only). Import also understands packet(s)/pack(s) and rolls.
