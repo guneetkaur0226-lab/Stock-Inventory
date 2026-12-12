@@ -122,4 +122,4 @@ Use the owner's phone (A) and a staff phone (B). Tick each line.
 ## Items inside a supplier
 - [ ] Supplier → open an item → pencil: change the unit, save; the item shows the new unit in Stock too.
 - [ ] Trash on an item with quantity: blocked with the message. With 0 quantity: asks to confirm, then it disappears from that supplier only.
-- [ ] Owner: Arrange item order → move items → Save order; reopen: same order. Member: no Arrange button, order is the same as the owner set.
+- [ ] Owner: Arrange item order → drag the ⠿ handle of items up/down (the list scrolls near the edges) → Save order; reopen: same order. Member: no Arrange button, order is the same as the owner set.

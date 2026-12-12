@@ -1,3 +1,7 @@
+# Changes: drag to arrange
+
+* **Arrange item order** now works by dragging: press the ⠿ handle of an item and move it up or down (finger or mouse). The list scrolls by itself near the top and bottom edges. Keyboard: focus the handle and use the up/down arrow keys. No rules change needed.
+
 # Changes: edit / remove / arrange items inside a supplier
 
 **Publish the updated `firestore.rules`** (new `itemOrder` field on suppliers, owner only).

@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { useData } from '../store.jsx';
 import { editItem, moveStock, recordStock, removeSupplierItem, renameSupplier, saveItemOrder, saveSupplier, validateMove } from '../db.js';
@@ -717,39 +717,115 @@ function EditItemSheet({ item, onClose }) {
 }
 
 // ---------------------------------------------- owner: arrange the order of a supplier's items
+// Drag an item by its handle (⠿) up or down. Works with a finger or a mouse; the list scrolls by itself near the edges.
+function scrollParent(el) {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return null; // the page itself
+}
+
 function ArrangeList({ items, onSave, onCancel }) {
   const [ids, setIds] = useState(() => items.map((i) => i.id));
+  const [dragId, setDragId] = useState('');
   const [busy, setBusy] = useState(false);
+  const box = useRef(null);
+  const drag = useRef({ id: '', y: 0, timer: null });
   const byId = new Map(items.map((i) => [i.id, i]));
-  const move = (from, to) =>
+
+  const putAt = (id, target) =>
     setIds((list) => {
-      if (to < 0 || to >= list.length) return list;
+      const from = list.indexOf(id);
+      const to = list.indexOf(target);
+      if (from < 0 || to < 0 || from === to) return list;
       const next = [...list];
-      const [x] = next.splice(from, 1);
-      next.splice(to, 0, x);
+      next.splice(from, 1);
+      next.splice(to, 0, id);
       return next;
     });
+
+  // the dragged item takes the place of the row the finger is over
+  const hit = () => {
+    const d = drag.current;
+    if (!d.id || !box.current) return;
+    for (const r of box.current.querySelectorAll('[data-arr-id]')) {
+      const b = r.getBoundingClientRect();
+      if (d.y >= b.top && d.y <= b.bottom) {
+        const target = r.getAttribute('data-arr-id');
+        if (target !== d.id) putAt(d.id, target);
+        break;
+      }
+    }
+  };
+
+  const tick = () => {
+    const d = drag.current;
+    if (!d.id) return;
+    const sp = box.current && scrollParent(box.current);
+    const top = sp ? sp.getBoundingClientRect().top : 0;
+    const bottom = sp ? sp.getBoundingClientRect().bottom : window.innerHeight;
+    const edge = 90;
+    let dy = 0;
+    if (d.y < top + edge) dy = -Math.ceil((top + edge - d.y) / 6);
+    else if (d.y > bottom - edge - 70) dy = Math.ceil((d.y - (bottom - edge - 70)) / 6);
+    if (dy) (sp || window).scrollBy(0, Math.max(-24, Math.min(24, dy)));
+    hit();
+  };
+
+  const stop = () => {
+    clearInterval(drag.current.timer);
+    drag.current = { id: '', y: 0, timer: null };
+    setDragId('');
+  };
+  useEffect(() => () => clearInterval(drag.current.timer), []);
+
+  const down = (e, id) => {
+    e.preventDefault();
+    box.current.setPointerCapture(e.pointerId); // keep receiving moves even when the row moves
+    drag.current = { id, y: e.clientY, timer: setInterval(tick, 40) };
+    setDragId(id);
+  };
+  const key = (e, id) => {
+    const i = ids.indexOf(id);
+    if (e.key === 'ArrowUp' && i > 0) putAt(id, ids[i - 1]);
+    else if (e.key === 'ArrowDown' && i < ids.length - 1) putAt(id, ids[i + 1]);
+    else return;
+    e.preventDefault();
+  };
+
   return (
     <>
-      <p className="muted tiny">Move items with the arrows. “Top” sends an item to the first place. Tap Save when done: everyone sees this order.</p>
-      {ids.map((id, i) => (
-        <div className="arr-row" key={id}>
-          <div className="si-name">
-            {i + 1}. {byId.get(id).name}
+      <p className="muted tiny">Press and drag the ⠿ handle of an item up or down. Tap Save order when done: everyone sees this order.</p>
+      <div
+        ref={box}
+        className="arr-box"
+        onPointerMove={(e) => {
+          if (drag.current.id) {
+            drag.current.y = e.clientY;
+            hit();
+          }
+        }}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+      >
+        {ids.map((id, i) => (
+          <div className={`arr-row ${dragId === id ? 'dragging' : ''}`} key={id} data-arr-id={id}>
+            <button
+              type="button"
+              className="arr-handle"
+              onPointerDown={(e) => down(e, id)}
+              onKeyDown={(e) => key(e, id)}
+              aria-label={`Move ${byId.get(id).name}. Drag, or use the up and down arrow keys`}
+            >
+              ⠿
+            </button>
+            <div className="si-name">
+              {i + 1}. {byId.get(id).name}
+            </div>
           </div>
-          <div className="arr-btns">
-            <button type="button" className="btn sm" onClick={() => move(i, 0)} disabled={i === 0} aria-label="Move to top">
-              Top
-            </button>
-            <button type="button" className="btn sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="Move up">
-              ▲
-            </button>
-            <button type="button" className="btn sm" onClick={() => move(i, i + 1)} disabled={i === ids.length - 1} aria-label="Move down">
-              ▼
-            </button>
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
       <div className="row gap">
         <button type="button" className="btn grow" onClick={onCancel} disabled={busy}>
           Cancel
