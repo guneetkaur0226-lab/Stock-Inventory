@@ -118,3 +118,8 @@ Use the owner's phone (A) and a staff phone (B). Tick each line.
 - [ ] Search "begun 4R Menon O/M" lists only the O/M items. "rb66" finds RB-66.
 - [ ] Member: open a stock item, tap Edit, change the unit/name, save. No Delete shown.
 - [ ] Scroll to the end of Stock / Suppliers: the last item's count is not under the + button.
+
+## Items inside a supplier
+- [ ] Supplier → open an item → pencil: change the unit, save; the item shows the new unit in Stock too.
+- [ ] Trash on an item with quantity: blocked with the message. With 0 quantity: asks to confirm, then it disappears from that supplier only.
+- [ ] Owner: Arrange item order → move items → Save order; reopen: same order. Member: no Arrange button, order is the same as the owner set.

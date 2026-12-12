@@ -363,11 +363,12 @@ export const deletePrice = (id) => deleteDoc(doc(db, 'prices', id));
  * adds the chosen item + location slots (quantity 0) and removes slots the owner un-ticked.
  * Quantities are changed only with IN / OUT / MOVE so history always explains them.
  */
-export function saveSupplier({ id, name, note, address = '', addSlots = [], removeSlotIds = [], user }) {
+export function saveSupplier({ id, name, note, address = '', itemOrder = null, addSlots = [], removeSlotIds = [], user }) {
   const cleaned = clean(name, 80);
   const body = { name: cleaned, note: clean(note, 500), updatedAt: serverTimestamp() };
   const addr = clean(address, 300);
   if (addr) body.address = addr;
+  if (Array.isArray(itemOrder) && itemOrder.length) body.itemOrder = itemOrder.slice(0, 1000); // kept as it is (only the owner can change it)
   const batch = writeBatch(db);
   batch.set(doc(db, 'suppliers', id || slug(cleaned)), body);
   for (const s of addSlots) {
@@ -477,6 +478,21 @@ export async function relinkSuppliers({ list, user, onProgress }) {
     done += part.length;
     onProgress?.(done, list.length);
   }
+}
+
+/** Owner only: saves the order of a supplier's items (item ids), keeping the supplier's other details. */
+export function saveItemOrder({ id, name, note = '', address = '', itemOrder }) {
+  const cleaned = clean(name, 80);
+  const body = { name: cleaned, note: clean(note, 500), itemOrder: itemOrder.slice(0, 1000), updatedAt: serverTimestamp() };
+  if (clean(address, 300)) body.address = clean(address, 300);
+  return setDoc(doc(db, 'suppliers', id || slug(cleaned)), body);
+}
+
+/** Takes an item off one supplier: removes its (empty) location rows. Stock and the item itself stay. */
+export function removeSupplierItem({ rowIds }) {
+  const batch = writeBatch(db);
+  rowIds.forEach((rid) => batch.delete(doc(db, 'locStock', rid)));
+  return batch.commit();
 }
 
 /**

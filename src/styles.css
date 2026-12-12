@@ -330,3 +330,11 @@ code { background: color-mix(in srgb, var(--ink) 10%, transparent); padding: 1px
 
 /* pop-ups with several cards (Delete history, backup): let the body scroll instead of squeezing the cards */
 .sheet-body > * { flex-shrink: 0; }
+
+/* items inside a supplier: title row with edit / remove icons, and the owner's arrange list */
+.si-titlerow { display: flex; align-items: center; gap: 4px; }
+.si-titlerow .si-title { flex: 1; min-width: 0; }
+.si-titlerow .head-actions { padding-right: 0; }
+.arr-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1.5px solid var(--line); }
+.arr-btns { display: flex; gap: 8px; }
+.arr-btns .btn.sm { min-width: 56px; }

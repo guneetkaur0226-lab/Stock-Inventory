@@ -1,7 +1,8 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { useData } from '../store.jsx';
-import { moveStock, recordStock, renameSupplier, saveSupplier, validateMove } from '../db.js';
+import { editItem, moveStock, recordStock, removeSupplierItem, renameSupplier, saveItemOrder, saveSupplier, validateMove } from '../db.js';
+import ItemForm from './ItemForm.jsx';
 import { fmtNum } from '../lib/format.js';
 import { INTEGER_UNITS, clean, parseNumber, slug } from '../lib/text.js';
 import { makeHaystack, matchesQuery, searchItems } from '../lib/search.js';
@@ -11,13 +12,17 @@ import LocationSelect from '../components/LocationSelect.jsx';
 import { Empty, Field, Icon, Sheet, Spinner, SuggestInput, useConfirm, useToast } from '../components/ui.jsx';
 
 const userOf = (auth) => ({ uid: auth.fbUser.uid, name: auth.name, email: auth.fbUser.email });
+const NOT_ZERO = 'This item cannot be removed because its quantity is not zero. Please clear the entire item quantity for this supplier before removing it.';
 const partLine = (i) => [i.partNo, i.brand, i.model].filter(Boolean).join(' · ') || 'No part no. / brand / model';
 
 export default function Suppliers() {
   const auth = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const { suppliers, items, itemsReady, locStock } = useData();
   const [q, setQ] = useState('');
+  const [editingItem, setEditingItem] = useState(null); // item opened for editing from a supplier's list
+  const [arranging, setArranging] = useState(''); // supplier whose item order the owner is arranging
   const dq = useDeferredValue(q);
   const [open, setOpen] = useState({});
   const [supForm, setSupForm] = useState(null); // {} = new supplier, {name,...} = edit
@@ -51,9 +56,14 @@ export default function Suppliers() {
     return supplierNames
       .map((name) => {
         const dir = dirOf.get(slug(name));
+        const order = new Map((dir?.itemOrder || []).map((id, i) => [id, i])); // order arranged by the owner
         const all = [...(linked.get(slug(name)) || [])]
           .map((id) => itemById.get(id))
-          .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }))
+          .sort((a, b) => {
+            const oa = order.has(a.id) ? order.get(a.id) : 1e9;
+            const ob = order.has(b.id) ? order.get(b.id) : 1e9;
+            return oa - ob || a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true });
+          })
           .map((item) => ({ item, view: supplierItemView(item, rowsByItem.get(item.id), name) }));
         const supHay = makeHaystack(name, dir?.note, dir?.address);
         const supMatch = !dq.trim() || matchesQuery(supHay, dq);
@@ -63,6 +73,28 @@ export default function Suppliers() {
       })
       .filter((s) => s.visible);
   }, [supplierNames, suppliers, items, locStock, rowsByItem, dq]);
+
+  // take one item off this supplier's list (the item and its stock stay in the app)
+  async function removeFromSupplier(item, view, supplier) {
+    const hasStock = view.supplierStock > 0 || view.lines.some((l) => l.qty > 0);
+    if (hasStock) {
+      await confirm({ title: 'Cannot remove item', message: NOT_ZERO, okText: 'OK', info: true });
+      return;
+    }
+    const ok = await confirm({
+      title: 'Remove item from supplier?',
+      message: `Remove “${item.name}” from ${supplier}? The item stays in Stock. You can link it again with Edit supplier.`,
+      okText: 'Remove',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await removeSupplierItem({ rowIds: view.lines.filter((l) => l.rowId).map((l) => l.rowId) });
+      toast('Item removed from supplier');
+    } catch (e) {
+      toast(`Not removed: ${e.message}`, 'err');
+    }
+  }
 
   return (
     <>
@@ -125,10 +157,40 @@ export default function Suppliers() {
                 {isOpen && (
                   <div className="card-body">
                     {s.list.length === 0 && <p className="muted">No items linked to this supplier yet. Use “Edit supplier” to choose items and locations.</p>}
-                    {s.list.slice(0, 60).map(({ item, view }) => (
-                      <SupplierItem key={item.id} item={item} view={view} supplier={s.name} itemRows={rowsByItem.get(item.id) || []} supplierInfo={[s.dir?.address, s.dir?.note].filter(Boolean).join(' · ')} />
-                    ))}
-                    {s.list.length > 60 && <div className="muted tiny">…and {s.list.length - 60} more items. Search to narrow the list.</div>}
+                    {auth.isOwner && s.all.length > 1 && !dq.trim() && arranging !== s.name && (
+                      <button className="btn sm" onClick={() => setArranging(s.name)}>
+                        Arrange item order
+                      </button>
+                    )}
+                    {arranging === s.name ? (
+                      <ArrangeList
+                        items={s.all.map((x) => x.item)}
+                        onCancel={() => setArranging('')}
+                        onSave={async (ids) => {
+                          try {
+                            await saveItemOrder({ id: s.dir?.id || slug(s.name), name: s.name, note: s.dir?.note || '', address: s.dir?.address || '', itemOrder: ids });
+                            toast('Item order saved');
+                            setArranging('');
+                          } catch (e) {
+                            toast(`Not saved: ${e.message}`, 'err');
+                          }
+                        }}
+                      />
+                    ) : (
+                      s.list.slice(0, 60).map(({ item, view }) => (
+                        <SupplierItem
+                          key={item.id}
+                          item={item}
+                          view={view}
+                          supplier={s.name}
+                          itemRows={rowsByItem.get(item.id) || []}
+                          supplierInfo={[s.dir?.address, s.dir?.note].filter(Boolean).join(' · ')}
+                          onEdit={() => setEditingItem(item)}
+                          onRemove={() => removeFromSupplier(item, view, s.name)}
+                        />
+                      ))
+                    )}
+                    {arranging !== s.name && s.list.length > 60 && <div className="muted tiny">…and {s.list.length - 60} more items. Search to narrow the list.</div>}
                   </div>
                 )}
               </li>
@@ -148,13 +210,14 @@ export default function Suppliers() {
         <Icon name="plus" size={28} />
       </button>
 
+      {editingItem && <EditItemSheet item={items.find((i) => i.id === editingItem.id) || editingItem} onClose={() => setEditingItem(null)} />}
       {supForm && <SupplierForm start={supForm} supplierNames={supplierNames} rowsByItem={rowsByItem} onClose={() => setSupForm(null)} />}
     </>
   );
 }
 
 // ------------------------------------------------------------ one item of a supplier
-function SupplierItem({ item, view, supplier, itemRows, supplierInfo = '' }) {
+function SupplierItem({ item, view, supplier, itemRows, supplierInfo = '', onEdit, onRemove }) {
   const [open, setOpen] = useState(false); // always starts collapsed (name + quantity), also in search results
   const [last, setLast] = useState(null); // { type, qty, before, after, place } of the latest IN / OUT here
   if (!open) {
@@ -171,10 +234,20 @@ function SupplierItem({ item, view, supplier, itemRows, supplierInfo = '' }) {
   return (
     <div className="si">
       <div className="si-head">
-        <button type="button" className="si-title" onClick={() => setOpen(false)} aria-expanded="true" aria-label={`Collapse ${item.name}`}>
-          <span className="si-name">{item.name}</span>
-          <span className="si-chev" aria-hidden="true">▴</span>
-        </button>
+        <div className="si-titlerow">
+          <button type="button" className="si-title" onClick={() => setOpen(false)} aria-expanded="true" aria-label={`Collapse ${item.name}`}>
+            <span className="si-name">{item.name}</span>
+            <span className="si-chev" aria-hidden="true">▴</span>
+          </button>
+          <div className="head-actions">
+            <button type="button" className="icon-btn" onClick={onEdit} aria-label={`Edit ${item.name}`} title="Edit item details">
+              <Icon name="edit" size={20} />
+            </button>
+            <button type="button" className="icon-btn danger" onClick={onRemove} aria-label={`Remove ${item.name} from this supplier`} title="Remove from this supplier">
+              <Icon name="trash" size={20} />
+            </button>
+          </div>
+        </div>
         <div className="si-sub">{partLine(item)}</div>
         <div className="si-totals">
           <span className="chip static">
@@ -429,7 +502,6 @@ function SupplierForm({ start, supplierNames, rowsByItem, onClose }) {
   };
   // an item can only be taken off the supplier when none of its quantities would be lost
   const itemLocked = (p) => p.entries.some((e) => e.qty > 0) || legacyQty(p) > 0;
-  const NOT_ZERO = 'This item cannot be removed because its quantity is not zero. Please clear the entire item quantity for this supplier before removing it.';
   async function askRemoveItem(p) {
     if (itemLocked(p)) {
       await confirm({ title: 'Cannot remove item', message: NOT_ZERO, okText: 'OK', info: true });
@@ -496,7 +568,7 @@ function SupplierForm({ start, supplierNames, rowsByItem, onClose }) {
       if (renamed) {
         await renameSupplier({ oldName: start.name, newName: nm, docIds: start.id ? [start.id] : [], items, locRows: locStock, user: userOf(auth) });
       }
-      await saveSupplier({ id: renamed ? slug(nm) : start.id, name: nm, note, address, addSlots, removeSlotIds: removedRows, user: userOf(auth) });
+      await saveSupplier({ id: renamed ? slug(nm) : start.id, name: nm, note, address, itemOrder: start.itemOrder, addSlots, removeSlotIds: removedRows, user: userOf(auth) });
       toast('Supplier saved');
       onClose();
     } catch (err) {
@@ -606,5 +678,95 @@ function SupplierForm({ start, supplierNames, rowsByItem, onClose }) {
 
       </form>
     </Sheet>
+  );
+}
+
+// ------------------------------------------- edit an item (name, unit...) straight from a supplier's list
+function EditItemSheet({ item, onClose }) {
+  const auth = useAuth();
+  const toast = useToast();
+  const { items } = useData();
+  return (
+    <Sheet
+      title="Edit item"
+      onClose={onClose}
+      tall
+      actions={
+        <button type="submit" form="item-form" className="icon-btn save" aria-label="Save changes" title="Save changes">
+          <Icon name="check" size={24} />
+        </button>
+      }
+    >
+      <ItemForm
+        mode="edit"
+        item={item}
+        items={items}
+        supplierNames={[]}
+        onSubmit={(d) => {
+          const p = editItem({ item, data: d, user: userOf(auth) });
+          if (!p) toast('No changes to save');
+          else {
+            p.catch((e) => toast(`Not saved: ${e.message}`, 'err'));
+            toast('Item updated');
+          }
+          onClose();
+        }}
+      />
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------- owner: arrange the order of a supplier's items
+function ArrangeList({ items, onSave, onCancel }) {
+  const [ids, setIds] = useState(() => items.map((i) => i.id));
+  const [busy, setBusy] = useState(false);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const move = (from, to) =>
+    setIds((list) => {
+      if (to < 0 || to >= list.length) return list;
+      const next = [...list];
+      const [x] = next.splice(from, 1);
+      next.splice(to, 0, x);
+      return next;
+    });
+  return (
+    <>
+      <p className="muted tiny">Move items with the arrows. “Top” sends an item to the first place. Tap Save when done: everyone sees this order.</p>
+      {ids.map((id, i) => (
+        <div className="arr-row" key={id}>
+          <div className="si-name">
+            {i + 1}. {byId.get(id).name}
+          </div>
+          <div className="arr-btns">
+            <button type="button" className="btn sm" onClick={() => move(i, 0)} disabled={i === 0} aria-label="Move to top">
+              Top
+            </button>
+            <button type="button" className="btn sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="Move up">
+              ▲
+            </button>
+            <button type="button" className="btn sm" onClick={() => move(i, i + 1)} disabled={i === ids.length - 1} aria-label="Move down">
+              ▼
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="row gap">
+        <button type="button" className="btn grow" onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn primary grow"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await onSave(ids);
+            setBusy(false);
+          }}
+        >
+          Save order
+        </button>
+      </div>
+    </>
   );
 }

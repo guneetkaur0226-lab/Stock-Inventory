@@ -1,3 +1,11 @@
+# Changes: edit / remove / arrange items inside a supplier
+
+**Publish the updated `firestore.rules`** (new `itemOrder` field on suppliers, owner only).
+
+* **Edit an item from the supplier list**: open an item under a supplier and tap the pencil. The same item form opens (rename, unit, part no., brand...). Owner and members; quantities still change only with IN / OUT.
+* **Remove an item from a supplier**: trash icon next to the pencil. It asks to confirm; if the supplier still has quantity of it, it is blocked with "This item cannot be removed because its quantity is not zero...". Removing only unlinks the item from that supplier; the item stays in Stock (deleting an item is still in More, owner only).
+* **Arrange item order** (owner only): "Arrange item order" button inside an expanded supplier. Move items with ▲ ▼ or Top, then Save order. Everyone sees that order; items added later appear at the end. Members cannot change it.
+
 # Changes: unit kit
 
 **Publish the updated `firestore.rules`.** New unit **kit** (whole numbers only; import understands kits).

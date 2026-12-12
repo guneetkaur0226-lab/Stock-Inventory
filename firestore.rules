@@ -337,12 +337,28 @@ service cloud.firestore {
     // suppliers; only the owner can delete one.
     match /suppliers/{sid} {
       allow read: if isMember();
-      allow create, update: if isMember()
-        && request.resource.data.keys().hasOnly(['name', 'note', 'address', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['name', 'note', 'updatedAt'])
-        && isStr(request.resource.data.name, 80) && request.resource.data.name.size() > 0
-        && isStr(request.resource.data.note, 500)
-        && (!('address' in request.resource.data) || isStr(request.resource.data.address, 300));
+      function supplierShape(d) {
+        return d.keys().hasOnly(['name', 'note', 'address', 'itemOrder', 'updatedAt'])
+          && d.keys().hasAll(['name', 'note', 'updatedAt'])
+          && isStr(d.name, 80) && d.name.size() > 0
+          && isStr(d.note, 500)
+          && (!('address' in d) || isStr(d.address, 300))
+          // the order the owner arranged this supplier's items in (a list of item ids)
+          && (!('itemOrder' in d) || (d.itemOrder is list && d.itemOrder.size() <= 1000));
+      }
+
+      // Only the owner can set or change the item order; members can save the supplier but must leave it as it is.
+      allow create: if isMember()
+        && supplierShape(request.resource.data)
+        && (isOwner() || !('itemOrder' in request.resource.data));
+      allow update: if isMember()
+        && supplierShape(request.resource.data)
+        && (
+          isOwner()
+          || (!('itemOrder' in request.resource.data) && !('itemOrder' in resource.data))
+          || ('itemOrder' in request.resource.data && 'itemOrder' in resource.data
+              && request.resource.data.itemOrder == resource.data.itemOrder)
+        );
       allow delete: if isOwner();
     }
 
