@@ -12,12 +12,12 @@ import { findItem, parseLocationsSheet, parseSuppliersSheet, planRelinks } from 
 // 1) the location list in the app and in firestore.rules must be identical
 const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 for (const v of LOCATION_VALUES) assert.ok(rules.includes(`'${v}'`), `firestore.rules is missing location: ${v}`);
-assert.equal(LOCATION_VALUES.length, 13);
+assert.equal(LOCATION_VALUES.length, 16);
 assert.ok(!LOCATION_VALUES.includes('Mayapuri Shop > W-82/3 Upper Ground'));
 
 // 2) ids are unique per supplier + item + location
 const ids = new Set(LOCATION_VALUES.map((l) => locDocId('Arjun', 'i1', l)));
-assert.equal(ids.size, 13);
+assert.equal(ids.size, 16);
 assert.notEqual(locDocId('Arjun', 'i1', 'Mayapuri Shop > W-82/3'), locDocId('Arjun', 'i1', 'Mayapuri Shop > W-82/3 Upper Ground'));
 assert.notEqual(locDocId('Arjun', 'i1', LOCATION_VALUES[0]), locDocId('Arjun', 'i2', LOCATION_VALUES[0]));
 

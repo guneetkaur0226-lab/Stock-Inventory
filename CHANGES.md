@@ -1,3 +1,12 @@
+# Changes: 3 more locations
+
+**Publish the updated `firestore.rules`.**
+
+* W-82/2 → Wooden Chester (3 Drawers + 1 Cabinet)
+* W-82/3 → Black Wooden Chester (4 Drawers)
+* W-82/4 → Wooden Wall Mounted Storage Cabinet (Near Electricity Meter)
+* The rules now allow a location name up to 120 characters on history entries (the last name is longer than 80).
+
 # Changes: drag to arrange
 
 * **Arrange item order** now works by dragging: press the ⠿ handle of an item and move it up or down (finger or mouse). The list scrolls by itself near the top and bottom edges. Keyboard: focus the handle and use the up/down arrow keys. No rules change needed.

@@ -22,9 +22,12 @@ export const LOCATION_GROUPS = [
       { value: 'Mayapuri Shop > W-82/2 > On Big Almirah', label: 'W-82/2 → On Big Almirah' },
       { value: 'Mayapuri Shop > W-82/2 > Small Counter – Bottom Shelf', label: 'W-82/2 → Small Counter – Bottom Shelf' },
       { value: 'Mayapuri Shop > W-82/2 > Front Computer Counter – Bottom Shelf', label: 'W-82/2 → Front Computer Counter – Bottom Shelf' },
+      { value: 'Mayapuri Shop > W-82/2 > Wooden Chester (3 Drawers + 1 Cabinet)', label: 'W-82/2 → Wooden Chester (3 Drawers + 1 Cabinet)' },
       { value: 'Mayapuri Shop > W-82/3', label: 'W-82/3' },
       { value: 'Mayapuri Shop > W-82/3 First Floor', label: 'W-82/3 First Floor' },
+      { value: 'Mayapuri Shop > W-82/3 > Black Wooden Chester (4 Drawers)', label: 'W-82/3 → Black Wooden Chester (4 Drawers)' },
       { value: 'Mayapuri Shop > W-82/4', label: 'W-82/4' },
+      { value: 'Mayapuri Shop > W-82/4 > Wooden Wall Mounted Storage Cabinet (Near Electricity Meter)', label: 'W-82/4 → Wooden Wall Mounted Storage Cabinet (Near Electricity Meter)' },
     ],
   },
 ];

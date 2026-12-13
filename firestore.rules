@@ -60,9 +60,12 @@ service cloud.firestore {
         'Mayapuri Shop > W-82/2 > On Big Almirah',
         'Mayapuri Shop > W-82/2 > Small Counter – Bottom Shelf',
         'Mayapuri Shop > W-82/2 > Front Computer Counter – Bottom Shelf',
+        'Mayapuri Shop > W-82/2 > Wooden Chester (3 Drawers + 1 Cabinet)',
         'Mayapuri Shop > W-82/3',
         'Mayapuri Shop > W-82/3 First Floor',
+        'Mayapuri Shop > W-82/3 > Black Wooden Chester (4 Drawers)',
         'Mayapuri Shop > W-82/4',
+        'Mayapuri Shop > W-82/4 > Wooden Wall Mounted Storage Cabinet (Near Electricity Meter)',
         // renamed to 'Mayapuri Shop > W-82/3 First Floor'; older stock rows and history entries still hold this text
         'Mayapuri Shop > W-82/3 Upper Ground'
       ];
@@ -261,7 +264,7 @@ service cloud.firestore {
         && isStr(d.byName, 80)
         && isStr(d.by, 128)
         // optional location (where the stock is / was taken from) and, for a MOVE, where it went
-        && (!('location' in d) || (isStr(d.location, 80) && (d.location == '' || validLocation(d.location))))
+        && (!('location' in d) || (isStr(d.location, 120) && (d.location == '' || validLocation(d.location))))
         && (!('location' in d) || d.location == '' || d.supplier.size() > 0)
         && (!('toLocation' in d) || (d.type == 'MOVE' && validLocation(d.toLocation)))
         // what the supplier held before / after this change (for the History card)
