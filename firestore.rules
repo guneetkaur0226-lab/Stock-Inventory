@@ -199,6 +199,15 @@ service cloud.firestore {
             && changed.hasOnly(['lastMoveId', 'updatedAt', 'updatedBy'])
             && n.qty == o.qty
           )
+          // an item that was put under the wrong supplier: its whole stock moves to the right
+          // supplier (exactly one supplier tag goes, one comes). The item's total never changes.
+          || (
+            m.type == 'REASSIGN'
+            && n.qty == o.qty
+            && changed.hasOnly(['bySupplier', 'lastMoveId', 'updatedAt', 'updatedBy'])
+            && n.bySupplier.diff(o.bySupplier).removedKeys().size() == 1
+            && n.bySupplier.diff(o.bySupplier).addedKeys().size() + n.bySupplier.diff(o.bySupplier).changedKeys().size() == 1
+          )
         ))
           // renaming a supplier (owner only): ONE shared history entry (type RENAME)
           // covers every item; only the supplier tag changes, never a quantity
@@ -255,7 +264,7 @@ service cloud.firestore {
         && isStr(d.itemId, 40) && d.itemId.size() > 0
         && isStr(d.itemName, 120)
         && isStr(d.partNo, 60)
-        && d.type in ['IN', 'OUT', 'NEW', 'EDIT', 'DELETE', 'MOVE', 'RENAME']
+        && d.type in ['IN', 'OUT', 'NEW', 'EDIT', 'DELETE', 'MOVE', 'RENAME', 'REASSIGN']
         && isNum(d.qty) && d.qty >= 0 && d.qty <= 10000000
         && isNum(d.stockAfter) && d.stockAfter >= 0 && d.stockAfter <= 10000000
         && validUnit(d.unit)
@@ -275,7 +284,9 @@ service cloud.firestore {
                 && d.supplier.size() > 0
                 && canonLoc(d.toLocation) != canonLoc(d.location)))
         // a supplier rename is one entry for all its items (no quantity of its own)
-        && (d.type != 'RENAME' || (d.supplier.size() > 0 && d.qty == 0));
+        && (d.type != 'RENAME' || (d.supplier.size() > 0 && d.qty == 0))
+        // an item's stock moved from a wrong supplier to the right one (supplier = the new supplier)
+        && (d.type != 'REASSIGN' || d.supplier.size() > 0);
     }
 
     function validMove(d) {
@@ -395,6 +406,11 @@ service cloud.firestore {
         );
     }
 
+    function reassignBound(d) {
+      let m = getAfter(movePathFor(d.lastMoveId)).data;
+      return m.type == 'REASSIGN' && m.itemId == d.itemId && m.supplier == d.supplier && m.by == request.auth.uid;
+    }
+
     match /locStock/{lid} {
       allow read: if isMember();
 
@@ -413,6 +429,18 @@ service cloud.firestore {
         && request.resource.data.lastMoveId != resource.data.lastMoveId
         && request.resource.data.lastMoveId.size() > 0
         && locBound(request.resource.data, resource.data.qty);
+
+      // Moving an item's rows to the right supplier (owner or member), bound to a REASSIGN history
+      // entry for that item and that new supplier. Quantity, item and location stay the same.
+      allow update: if isMember()
+        && validLoc(request.resource.data)
+        && request.resource.data.itemId == resource.data.itemId
+        && request.resource.data.location == resource.data.location
+        && request.resource.data.qty == resource.data.qty
+        && request.resource.data.supplier != resource.data.supplier
+        && request.resource.data.lastMoveId != resource.data.lastMoveId
+        && request.resource.data.lastMoveId.size() > 0
+        && reassignBound(request.resource.data);
 
       // Owner: renaming a supplier only changes the supplier name on its rows
       // (quantity, location and item stay exactly the same).

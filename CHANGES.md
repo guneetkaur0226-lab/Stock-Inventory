@@ -1,3 +1,10 @@
+# Changes: add location and change supplier from the item card
+
+**Publish the updated `firestore.rules`** (new history type REASSIGN).
+
+* **+ Location** button on every expanded item under a supplier: pick a location from the list and it is added with 0 quantity (then use IN or Move). No need to open Edit supplier.
+* **Change supplier** button: for an item put under the wrong supplier. Choose the right supplier and ALL of the wrong supplier's stock of that item (every location) moves to it, as ONE history entry ("SUPPLIER"). The item's total stock does not change. Owner and members. Not offered when the chosen supplier already has that item (use IN / OUT / Move there) or when the wrong supplier holds no stock of it (then use the trash icon and Edit supplier).
+
 # Changes: 3 more locations
 
 **Publish the updated `firestore.rules`.**

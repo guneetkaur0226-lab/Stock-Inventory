@@ -488,6 +488,46 @@ export function saveItemOrder({ id, name, note = '', address = '', itemOrder }) 
   return setDoc(doc(db, 'suppliers', id || slug(cleaned)), body);
 }
 
+/** Adds a location (quantity 0) to a supplier's item so stock can be put there with IN / Move. */
+export function addSupplierLocation({ item, supplier, location, user }) {
+  const sup = clean(supplierKey(item, supplier), 80);
+  return setDoc(doc(db, 'locStock', locDocId(sup, item.id, location)), {
+    itemId: item.id,
+    supplier: sup,
+    location,
+    qty: 0,
+    lastMoveId: '',
+    updatedAt: serverTimestamp(),
+    updatedBy: user.uid,
+  });
+}
+
+/**
+ * An item was put under the wrong supplier: moves ALL of that supplier's stock of the item (every
+ * location) to the right supplier, as ONE history entry. The item's total never changes.
+ * The right supplier must not already hold this item.
+ */
+export function reassignItemSupplier({ item, from, to, itemRows = [], user }) {
+  const fromKey = supplierKey(item, from);
+  const by = item.bySupplier || {};
+  const qty = Number(by[fromKey]) || 0;
+  const target = clean(to, 80);
+  if (!target) throw new Error('Choose the supplier it belongs to.');
+  if (slug(target) === slug(from)) throw new Error('Choose a different supplier.');
+  if (qty <= 0) throw new Error('This supplier has no stock of the item to move.');
+  if (Object.keys(by).some((k) => slug(k) === slug(target)) || rowsForSupplier(itemRows, target).length)
+    throw new Error(`${target} already has this item. Use IN / OUT or Move to adjust its quantities instead.`);
+
+  const itemRef = doc(db, 'items', item.id);
+  const moveRef = doc(collection(db, 'movements'));
+  const stamp = { lastMoveId: moveRef.id, updatedAt: serverTimestamp(), updatedBy: user.uid };
+  const batch = writeBatch(db);
+  batch.update(itemRef, new FieldPath('bySupplier', fromKey), deleteField(), new FieldPath('bySupplier', target), round3(qty), 'lastMoveId', moveRef.id, 'updatedAt', serverTimestamp(), 'updatedBy', user.uid);
+  rowsForSupplier(itemRows, fromKey).forEach((r) => batch.update(doc(db, 'locStock', r.id), { supplier: target, ...stamp }));
+  putMove(batch, moveRef, mvBase(user, item, 'REASSIGN', qty, item.qty, `Supplier changed: "${fromKey}" → "${target}"`, target));
+  return batch.commit();
+}
+
 /** Takes an item off one supplier: removes its (empty) location rows. Stock and the item itself stay. */
 export function removeSupplierItem({ rowIds }) {
   const batch = writeBatch(db);

@@ -1,7 +1,7 @@
 import { fmtNum, fmtDate, fmtTime } from '../lib/format.js';
 import { locationText } from '../lib/locations.js';
 
-const LABEL = { IN: 'IN', OUT: 'OUT', NEW: 'NEW', EDIT: 'EDIT', DELETE: 'DELETED', MOVE: 'MOVED', RENAME: 'RENAMED' };
+const LABEL = { IN: 'IN', OUT: 'OUT', NEW: 'NEW', EDIT: 'EDIT', DELETE: 'DELETED', MOVE: 'MOVED', RENAME: 'RENAMED', REASSIGN: 'SUPPLIER' };
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -44,6 +44,11 @@ export default function MoveRow({ m, showItem = true }) {
         {m.type === 'DELETE' && (
           <div className="move-qty">
             Deleted item that had <b>{fmtNum(m.qty)} {m.unit}</b>
+          </div>
+        )}
+        {m.type === 'REASSIGN' && (
+          <div className="move-qty">
+            Supplier stock moved: <b>{fmtNum(m.qty)} {m.unit}</b>
           </div>
         )}
         {m.type === 'MOVE' && (

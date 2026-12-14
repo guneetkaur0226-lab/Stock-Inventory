@@ -8,7 +8,7 @@ export default function LocationSelect({ id, value, onChange, blank = 'No locati
       {LOCATION_GROUPS.map((g) => (
         <optgroup key={g.group} label={g.group}>
           {g.options
-            .filter((o) => o.value !== exclude)
+            .filter((o) => ![].concat(exclude).includes(o.value))
             .map((o) => (
               <option key={o.value} value={o.value}>
                 {g.group} → {o.label}

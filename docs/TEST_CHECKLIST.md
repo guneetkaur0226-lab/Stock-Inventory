@@ -123,3 +123,7 @@ Use the owner's phone (A) and a staff phone (B). Tick each line.
 - [ ] Supplier → open an item → pencil: change the unit, save; the item shows the new unit in Stock too.
 - [ ] Trash on an item with quantity: blocked with the message. With 0 quantity: asks to confirm, then it disappears from that supplier only.
 - [ ] Owner: Arrange item order → drag the ⠿ handle of items up/down (the list scrolls near the edges) → Save order; reopen: same order. Member: no Arrange button, order is the same as the owner set.
+
+## Add location / change supplier on the item card
+- [ ] Suppliers → item → "+ Location": pick one; a row with 0 appears; IN works on it. Already-present locations are not offered.
+- [ ] Suppliers → item → "Change supplier": pick the right supplier; confirm. The item disappears from the old supplier and appears under the new one with the same locations and quantities; Total Item Stock unchanged; History shows ONE entry.

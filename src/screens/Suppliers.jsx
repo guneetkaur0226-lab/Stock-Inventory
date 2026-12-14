@@ -1,13 +1,13 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { useData } from '../store.jsx';
-import { editItem, moveStock, recordStock, removeSupplierItem, renameSupplier, saveItemOrder, saveSupplier, validateMove } from '../db.js';
+import { addSupplierLocation, editItem, moveStock, reassignItemSupplier, recordStock, removeSupplierItem, renameSupplier, saveItemOrder, saveSupplier, validateMove } from '../db.js';
 import ItemForm from './ItemForm.jsx';
 import { fmtNum } from '../lib/format.js';
 import { INTEGER_UNITS, clean, parseNumber, slug } from '../lib/text.js';
 import { makeHaystack, matchesQuery, searchItems } from '../lib/search.js';
 import { locationText } from '../lib/locations.js';
-import { groupByItem, placeText, rowsForSupplier, supplierItemView, supplierKey } from '../lib/stockLoc.js';
+import { groupByItem, isAssociated, placeText, rowsForSupplier, supplierItemView, supplierKey } from '../lib/stockLoc.js';
 import LocationSelect from '../components/LocationSelect.jsx';
 import { Empty, Field, Icon, Sheet, Spinner, SuggestInput, useConfirm, useToast } from '../components/ui.jsx';
 
@@ -22,6 +22,8 @@ export default function Suppliers() {
   const { suppliers, items, itemsReady, locStock } = useData();
   const [q, setQ] = useState('');
   const [editingItem, setEditingItem] = useState(null); // item opened for editing from a supplier's list
+  const [locSheet, setLocSheet] = useState(null); // { item, view, supplier }: add a location to a supplier's item
+  const [swapSheet, setSwapSheet] = useState(null); // { item, view, supplier }: change the supplier of an item
   const [arranging, setArranging] = useState(''); // supplier whose item order the owner is arranging
   const dq = useDeferredValue(q);
   const [open, setOpen] = useState({});
@@ -187,6 +189,8 @@ export default function Suppliers() {
                           supplierInfo={[s.dir?.address, s.dir?.note].filter(Boolean).join(' · ')}
                           onEdit={() => setEditingItem(item)}
                           onRemove={() => removeFromSupplier(item, view, s.name)}
+                          onAddLocation={() => setLocSheet({ item, view, supplier: s.name })}
+                          onChangeSupplier={() => setSwapSheet({ item, view, supplier: s.name })}
                         />
                       ))
                     )}
@@ -210,6 +214,8 @@ export default function Suppliers() {
         <Icon name="plus" size={28} />
       </button>
 
+      {locSheet && <AddLocationSheet {...locSheet} onClose={() => setLocSheet(null)} />}
+      {swapSheet && <ChangeSupplierSheet {...swapSheet} supplierNames={supplierNames} rowsByItem={rowsByItem} onClose={() => setSwapSheet(null)} />}
       {editingItem && <EditItemSheet item={items.find((i) => i.id === editingItem.id) || editingItem} onClose={() => setEditingItem(null)} />}
       {supForm && <SupplierForm start={supForm} supplierNames={supplierNames} rowsByItem={rowsByItem} onClose={() => setSupForm(null)} />}
     </>
@@ -217,7 +223,7 @@ export default function Suppliers() {
 }
 
 // ------------------------------------------------------------ one item of a supplier
-function SupplierItem({ item, view, supplier, itemRows, supplierInfo = '', onEdit, onRemove }) {
+function SupplierItem({ item, view, supplier, itemRows, supplierInfo = '', onEdit, onRemove, onAddLocation, onChangeSupplier }) {
   const [open, setOpen] = useState(false); // always starts collapsed (name + quantity), also in search results
   const [last, setLast] = useState(null); // { type, qty, before, after, place } of the latest IN / OUT here
   if (!open) {
@@ -273,6 +279,14 @@ function SupplierItem({ item, view, supplier, itemRows, supplierInfo = '', onEdi
       {view.lines.map((line) => (
         <LocationLine key={line.id} item={item} line={line} supplier={view.key || supplier} itemRows={itemRows} supplierStock={view.supplierStock} supplierInfo={supplierInfo} onChanged={setLast} />
       ))}
+      <div className="row gap si-more">
+        <button type="button" className="btn sm grow" onClick={onAddLocation}>
+          <Icon name="plus" size={16} /> Location
+        </button>
+        <button type="button" className="btn sm grow" onClick={onChangeSupplier}>
+          Change supplier
+        </button>
+      </div>
     </div>
   );
 }
@@ -844,5 +858,120 @@ function ArrangeList({ items, onSave, onCancel }) {
         </button>
       </div>
     </>
+  );
+}
+
+// ------------------------------------- add a location to a supplier's item, right from its card
+function AddLocationSheet({ item, view, supplier, onClose }) {
+  const auth = useAuth();
+  const toast = useToast();
+  const [location, setLocation] = useState('');
+  const [err, setErr] = useState('');
+  const have = view.lines.filter((l) => l.rowId).map((l) => l.location);
+
+  function save(ev) {
+    ev.preventDefault();
+    if (!location) return setErr('Choose a location.');
+    if (have.includes(location)) return setErr('This item is already at that location for this supplier.');
+    addSupplierLocation({ item, supplier: view.key || supplier, location, user: userOf(auth) }).catch((e) => toast(`Not saved: ${e.message}`, 'err'));
+    toast('Location added. Use IN or Move to put stock there.');
+    onClose();
+  }
+
+  return (
+    <Sheet
+      title="Add location"
+      onClose={onClose}
+      actions={
+        <button type="submit" form="add-loc-form" className="icon-btn save" aria-label="Add location" title="Add location">
+          <Icon name="check" size={24} />
+        </button>
+      }
+    >
+      <form id="add-loc-form" className="form" onSubmit={save}>
+        <div className="si-move-info">
+          <b>{item.name}</b>
+          <div className="muted tiny">{supplier}</div>
+        </div>
+        <Field label="Location" htmlFor="al-loc" error={err}>
+          <LocationSelect id="al-loc" value={location} onChange={(v) => { setLocation(v); setErr(''); }} blank="Choose a location…" exclude={have} />
+        </Field>
+        <p className="hint">The location is added with 0 quantity. Then use IN, or Move stock from another location.</p>
+      </form>
+    </Sheet>
+  );
+}
+
+// ------------------------------- an item was put under the wrong supplier: give it to the right one
+function ChangeSupplierSheet({ item, view, supplier, supplierNames, rowsByItem, onClose }) {
+  const auth = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [to, setTo] = useState('');
+  const [err, setErr] = useState('');
+  const itemRows = rowsByItem.get(item.id) || [];
+  const options = supplierNames.filter((n) => slug(n) !== slug(supplier) && !isAssociated(item, itemRows, n));
+  const noStock = view.supplierStock <= 0;
+
+  async function save(ev) {
+    ev.preventDefault();
+    if (!to) return setErr('Choose the supplier this item belongs to.');
+    const ok = await confirm({
+      title: 'Change supplier?',
+      message: `Move “${item.name}” from ${supplier} to ${to}?\n\nAll ${fmtNum(view.supplierStock)} ${item.unit} of this item (every location) moves with it. The item's total stock stays ${fmtNum(item.qty)} ${item.unit}. This is saved in History as one entry.`,
+      okText: 'Yes, change supplier',
+    });
+    if (!ok) return;
+    try {
+      reassignItemSupplier({ item, from: view.key || supplier, to, itemRows, user: userOf(auth) }).catch((e) =>
+        toast(e.code === 'permission-denied' ? 'NOT SAVED: stock changed on another phone meanwhile. Try again.' : `NOT SAVED: ${e.message}`, 'err')
+      );
+    } catch (e) {
+      return setErr(e.message);
+    }
+    toast(`Item moved to ${to}`);
+    onClose();
+  }
+
+  return (
+    <Sheet
+      title="Change supplier"
+      onClose={onClose}
+      actions={
+        !noStock && (
+          <button type="submit" form="swap-form" className="icon-btn save" aria-label="Change supplier" title="Change supplier">
+            <Icon name="check" size={24} />
+          </button>
+        )
+      }
+    >
+      <form id="swap-form" className="form" onSubmit={save}>
+        <div className="si-move-info">
+          <b>{item.name}</b>
+          <div className="muted tiny">
+            Now under {supplier} · {fmtNum(view.supplierStock)} {item.unit}
+          </div>
+        </div>
+        {noStock ? (
+          <p className="hint">
+            {supplier} has no stock of this item to move. Use the trash icon to remove it from this supplier, then add it to the right supplier with Edit supplier.
+          </p>
+        ) : (
+          <>
+            <Field label="Move this item to supplier" htmlFor="cs-to" error={err}>
+              <select id="cs-to" value={to} onChange={(e) => { setTo(e.target.value); setErr(''); }}>
+                <option value="">Choose a supplier…</option>
+                {options.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <p className="hint">All locations and quantities of this item move to the chosen supplier. Suppliers that already have this item are not listed.</p>
+          </>
+        )}
+      </form>
+    </Sheet>
   );
 }
